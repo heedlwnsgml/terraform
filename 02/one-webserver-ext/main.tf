@@ -14,13 +14,13 @@ resource "aws_security_group" "allow_8080" {
 resource "aws_vpc_security_group_ingress_rule" "allow_8080_http" {
   security_group_id = aws_security_group.allow_8080.id
   cidr_ipv4         = "0.0.0.0/0"
-# [수정전] 
-# from_port         = 8080
-# to_port           = 8080
-# [수정후]
-  from_port         = var.server_port
-  to_port           = var.server_port
-  ip_protocol       = "tcp"
+  # [수정전] 
+  # from_port         = 8080
+  # to_port           = 8080
+  # [수정후]
+  from_port   = var.server_port
+  to_port     = var.server_port
+  ip_protocol = "tcp"
 }
 
 resource "aws_vpc_security_group_egress_rule" "allow_all_traffic_ipv4" {
@@ -48,8 +48,8 @@ resource "aws_instance" "myinstance" {
 
 # 이 부분은 varisbles.tf 파일로 옮긴다.
 # Input Variable
-  #variable "security_group_name" {
-  #  description = "The name of the security group"
+#variable "security_group_name" {
+#  description = "The name of the security group"
 #  type        = string
 #  default     = "allow_8080"
 #}
