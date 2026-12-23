@@ -9,7 +9,7 @@ terraform {
 
 # aws configure list 출력 결과로 확인한다.
 provider "aws" {
-  region = "us-east-2"
+  region = var.aws_region
   # cat ~/.aws/config
   shared_config_files = ["~/.aws/config"]
   # cat ~/.aws/credentials
