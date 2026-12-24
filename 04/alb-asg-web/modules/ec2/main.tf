@@ -1,27 +1,32 @@
-# Security Group 생성
+# EC2 보안 그룹 생성
 resource "aws_security_group" "mySG" {
   name        = "mySG"
-  description = "Allow ALL inbound traffic and all outbound traffic"
+  description = "EC2 web server security group"
   vpc_id      = var.net_out.vpc_id
 
   tags = var.mySG_tag
 }
 
+# ALB에서 들어오는 HTTP 요청 허용
 resource "aws_vpc_security_group_ingress_rule" "mySG_in" {
+  security_group_id            = aws_security_group.mySG.id
+  referenced_security_group_id = var.alb_security_group_id
+  ip_protocol                  = "tcp"
+  from_port                    = 80
+  to_port                      = 80
+}
+
+# 패키지 설치 등 EC2 아웃바운드 트래픽 허용
+resource "aws_vpc_security_group_egress_rule" "mySG_out" {
   security_group_id = aws_security_group.mySG.id
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "-1"
 }
 
-resource "aws_vpc_security_group_egress_rule" "mySG_out" {
-  security_group_id = aws_security_group.mySG.id
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "-1" # semantically equivalent to all ports
-}
-
-# 새로 생성한 VPC/Public Subnet에 EC2 인스턴스 생성
+# Amazon Linux 2023 AMI 조회
 data "aws_ami" "amazonAMI" {
   most_recent = true
+  owners      = ["137112412989"]
 
   filter {
     name   = "name"
@@ -32,18 +37,28 @@ data "aws_ami" "amazonAMI" {
     name   = "virtualization-type"
     values = ["hvm"]
   }
-
-  owners = ["137112412989"] # Canonical
 }
 
+# 각 퍼블릭 서브넷에 EC2 한 대씩 생성
 resource "aws_instance" "myEC2" {
+  for_each = var.subnet_keys
+
   ami                    = data.aws_ami.amazonAMI.id
   instance_type          = "t3.micro"
-  subnet_id              = var.net_out.subnet_id
-  key_name               = "mykeypair"
+  subnet_id              = var.net_out.subnet_ids[each.key]
+  key_name               = var.key_name
   vpc_security_group_ids = [aws_security_group.mySG.id]
 
   user_data = file("${path.module}/user_data.sh")
-  tags      = var.myEC2_tag
+
+  depends_on = [aws_vpc_security_group_egress_rule.mySG_out]
+
+  tags = merge(var.myEC2_tag, {
+    Name = "${var.myEC2_tag["Name"]}-${each.key}"
+  })
 }
 
+moved {
+  from = aws_instance.myEC2
+  to   = aws_instance.myEC2["a"]
+}

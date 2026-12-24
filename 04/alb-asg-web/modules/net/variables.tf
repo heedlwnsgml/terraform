@@ -1,31 +1,33 @@
 variable "myVPC_tag" {
-  default = {
-    Name = "myVPC"
-  }
+  type    = map(string)
+  default = { Name = "myVPC" }
 }
 
 variable "myIGW_tag" {
-  default = {
-    Name = "myIGW"
-  }
+  type    = map(string)
+  default = { Name = "myIGW" }
 }
 
 variable "myPubSN_tag" {
-  default = {
-    Name = "myPubSN"
-  }
+  type    = map(string)
+  default = { Name = "myPubSN" }
 }
 
 variable "myPubRT_tag" {
-  default = {
-    Name = "myPubRT"
-  }
+  type    = map(string)
+  default = { Name = "myPubRT" }
 }
 
 variable "myVPC_cidr" {
+  type    = string
   default = "10.0.0.0/16"
 }
 
-variable "myPubSN_cidr" {
-  default = "10.0.1.0/24"
+variable "public_subnets" {
+  description = "Public subnet CIDRs and Availability Zones keyed by name"
+
+  type = map(object({
+    cidr = string
+    az   = string
+  }))
 }
