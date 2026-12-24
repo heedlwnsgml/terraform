@@ -10,3 +10,10 @@ variable "network" {
     subnet_id = string
   })
 }
+
+variable "myEC2_tag" {
+  default = {
+    Name = "myEC2"
+  }
+}
+
