@@ -9,4 +9,6 @@ resource "aws_rds_cluster" "mydb" {
   database_name      = "mydb"
   master_username    = var.user_name
   master_password    = var.user_passwd
+
+  skip_final_snapshot = true
 }
