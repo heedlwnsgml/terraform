@@ -44,13 +44,13 @@ resource "aws_s3_bucket_public_access_block" "restrict_public_access" {
 }
 
 
-# Terraform State 원격 저장 및 잠금 설정
-terraform {
-  backend "s3" {
-    bucket       = "mybucket-ljh-1228"
-    key          = "global/s3/terraform.tfstate"
-    region       = "us-east-2"
-    encrypt      = true # State 파일 및 잠금 파일 서버 측 암호화
-    use_lockfile = true # State 파일 동시 수정 방지
-  }
-}
+# # Terraform State 원격 저장 및 잠금 설정
+# terraform {
+#   backend "s3" {
+#     bucket       = "mybucket-ljh-1228"
+#     key          = "global/s3/terraform.tfstate"
+#     region       = "us-east-2"
+#     encrypt      = true # State 파일 및 잠금 파일 서버 측 암호화
+#     use_lockfile = true # State 파일 동시 수정 방지
+#   }
+# }
