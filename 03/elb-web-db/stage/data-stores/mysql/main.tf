@@ -1,6 +1,18 @@
 provider "aws" {
   region = "us-east-2"
 }
+
+# Terraform State 원격 저장 및 잠금 설정
+terraform {
+  backend "s3" {
+    bucket       = "mybucket-ljh-1228"
+    key          = "stage/data-stores/mysql/db.tfstate"
+    region       = "us-east-2"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+
 resource "aws_rds_cluster" "mydb" {
   cluster_identifier = "auroracluster"
   engine             = "aurora-mysql"
@@ -12,3 +24,4 @@ resource "aws_rds_cluster" "mydb" {
 
   skip_final_snapshot = true
 }
+
