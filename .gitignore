@@ -89,3 +89,79 @@ local.env
 #############################################
 # End of Terraform Global .gitignore
 #############################################
+
+#############################################
+# Mini Project 3 - CI/CD
+#############################################
+
+# --- Terraform 개인 설정 파일 ---
+inputs.tfvars
+**/inputs.tfvars
+
+# --- Terraform 임시 입력 파일 ---
+input.*
+**/input.*
+
+# --- Terraform 임시 실행 계획 ---
+tfplan
+tfplan.*
+plan.*
+*.plan
+**/tfplan
+**/tfplan.*
+**/plan.*
+**/*.plan
+
+# --- Terraform 데이터 디렉터리 ---
+tfdata/
+**/tfdata/
+
+# --- AWS 인증 정보 ---
+.aws/
+**/.aws/
+
+# --- SSH 개인키 ---
+.ssh/
+id_rsa
+id_ed25519
+**/.ssh/
+**/id_rsa
+**/id_ed25519
+
+# --- Docker 인증 정보 ---
+.docker/
+**/.docker/
+
+# --- CI/CD 빌드 산출물 ---
+imagedefinitions.json
+scan.json
+approved/
+**/imagedefinitions.json
+**/scan.json
+**/approved/
+
+# --- Python 캐시 및 가상환경 ---
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.venv/
+**/venv/
+
+# --- 테스트 결과 및 로그 ---
+*.log
+test-results/
+security-results/
+performance-results/
+**/*.log
+**/test-results/
+**/security-results/
+**/performance-results/
+
+#############################################
+# End of Mini Project 3
+#############################################
