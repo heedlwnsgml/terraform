@@ -7,6 +7,6 @@ resource "aws_rds_cluster" "mydb" {
   engine_version     = "5.7.mysql_aurora.2.11.6"
   availability_zones = ["us-east-2a"]
   database_name      = "mydb"
-  master_username    = "admin"
+  master_username    = var.master_name
   master_password    = "password"
 }
