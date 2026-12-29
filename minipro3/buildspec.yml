@@ -1,0 +1,46 @@
+version: 0.2
+env:
+  shell: bash
+  exported-variables: [APPROVED_DIGEST]
+phases:
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        REV="${CODEBUILD_RESOLVED_SOURCE_VERSION:?}"
+        [[ "$REV" =~ ^[0-9a-f]{40}$ ]]
+        IMG="$IMAGE_REPO:${REV:0:12}-$CODEBUILD_BUILD_NUMBER"
+        docker build --build-arg RELEASE="$REV" -t "$IMG" minipro3/app
+        CID=$(docker run -d --read-only --cap-drop ALL \
+          -p 127.0.0.1:18080:8080 "$IMG")
+        trap 'docker rm -f "$CID" >/dev/null' EXIT
+        curl -fsS --retry 5 --retry-connrefused --retry-delay 1 \
+          http://127.0.0.1:18080/healthz | grep -qx ok
+        test "$(curl -fsS http://127.0.0.1:18080/version)" = "$REV"
+        test "$(docker exec "$CID" id -u)" = 10001
+        aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | \
+          docker login --username AWS --password-stdin "${IMAGE_REPO%/*}"
+        docker push "$IMG"
+        # Require a completed ECR basic scan before CD.
+        for i in {1..24}; do
+          if aws ecr describe-image-scan-findings \
+            --repository-name "${IMAGE_REPO#*/}" \
+            --image-id "imageTag=${IMG##*:}" --no-paginate \
+            --output json > /tmp/scan.json &&
+            jq -e '.imageScanStatus.status == "COMPLETE"' /tmp/scan.json
+          then break; fi
+          sleep 5
+        done
+        test -s /tmp/scan.json
+        jq -e '.imageScanStatus.status == "COMPLETE" and
+          (.imageScanFindings != null) and
+          (.imageScanFindings.findingSeverityCounts |
+          ((.HIGH // 0) + (.CRITICAL // 0)) == 0)' /tmp/scan.json
+        DIGEST=$(jq -er '.imageId.imageDigest' /tmp/scan.json)
+        [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+        export APPROVED_DIGEST="$DIGEST"
+        IMG="$IMAGE_REPO@$DIGEST"
+        printf '[{"name":"web","imageUri":"%s"}]' "$IMG" > imagedefinitions.json
+artifacts:
+  files:
+    - imagedefinitions.json

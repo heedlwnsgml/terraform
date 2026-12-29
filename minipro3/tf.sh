@@ -93,4 +93,3 @@ case "${1:-}" in
     echo "init plan apply deploy status performance security destroy"
     exit 2 ;;
 esac
-
