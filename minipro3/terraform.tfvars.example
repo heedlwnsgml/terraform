@@ -1,9 +1,32 @@
+# AWS CodeConnections ARN
 connection_arn = "arn:aws:codeconnections:us-east-2:123456789012:connection/REPLACE"
-client_cidr = "203.0.113.10/32"
+
+# ALB 접근 허용 공인 IP 목록
+# 사용할 공인 IP를 /32 형식으로 등록
+client_cidrs = [
+  "203.0.113.10/32",
+  "203.0.113.11/32"
+]
+
+# GitHub Repository 설정
 repository = "OWNER/PRIVATE_REPO"
+
+# GitHub Branch 설정
 branch = "main"
+
+# ECS 및 CD 배포 여부
+# 최초 실행 시 false
+# CI 성공 후 ./tf.sh deploy를 통해 true로 변경
 deploy = false
+
+# CI 보안 검사를 통과한 이미지 Digest
 digest = ""
+
+# CloudWatch 모니터링 및 알림 활성화 여부
 monitor = false
+
+# ECS Auto Scaling 활성화 여부
 scale = false
+
+# SNS 알림 수신 이메일
 email = ""
