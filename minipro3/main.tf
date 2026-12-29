@@ -13,10 +13,10 @@ module "ci" {
 
 # CD 활성화 시에만 네트워크 및 서비스 생성
 module "net" {
-  source      = "./modules/net"
-  count       = var.deploy ? 1 : 0
-  name        = var.name
-  client_cidr = var.client_cidr
+  source       = "./modules/net"
+  count        = var.deploy ? 1 : 0
+  name         = var.name
+  client_cidrs = var.client_cidrs
 }
 
 module "ecs" {

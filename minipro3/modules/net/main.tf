@@ -41,9 +41,31 @@ resource "aws_security_group" "web" {
   name_prefix = "${var.name}-web-"
   vpc_id      = aws_vpc.main.id
 }
+
+# 기존 단일 보안 그룹 규칙을 for_each 구조로 이전
+moved {
+  from = aws_vpc_security_group_ingress_rule.user
+  to   = aws_vpc_security_group_ingress_rule.user["121.160.42.202/32"]
+}
+
+# ALB HTTP 접근 허용
 resource "aws_vpc_security_group_ingress_rule" "user" {
+  for_each = var.client_cidrs
+
   security_group_id = aws_security_group.alb.id
-  cidr_ipv4         = var.client_cidr
+  cidr_ipv4         = each.value
+  ip_protocol       = "tcp"
+  from_port         = 80
+  to_port           = 80
+}
+
+# ALB HTTP 접근 허용
+# 등록된 공인 IP 개수만큼 보안 그룹 규칙 생성
+resource "aws_vpc_security_group_ingress_rule" "user" {
+  for_each = var.client_cidrs
+
+  security_group_id = aws_security_group.alb.id
+  cidr_ipv4         = each.value
   ip_protocol       = "tcp"
   from_port         = 80
   to_port           = 80

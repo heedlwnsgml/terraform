@@ -6,7 +6,7 @@ output "audit" {
     region   = var.region
     alb_sg   = module.net[0].info.alb
     web_sg   = module.net[0].info.web
-    cidr     = var.client_cidr
+    cidrs    = var.client_cidrs
     service  = module.ecs[0].info
     repo     = module.storage.info.repo
     bucket   = module.storage.info.bucket

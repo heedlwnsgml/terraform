@@ -21,12 +21,18 @@ variable "connection_arn" {
     error_message = "배포 리전의 GitHub 연결 ARN을 지정하세요."
   }
 }
-variable "client_cidr" {
-  type        = string
-  description = "실습 PC의 공인 IPv4/32"
+# ALB 접근 허용 공인 IP 목록
+variable "client_cidrs" {
+  type        = set(string)
+  description = "실습 PC의 공인 IPv4/32 목록"
+
   validation {
-    condition     = can(cidrnetmask(var.client_cidr)) && endswith(var.client_cidr, "/32")
-    error_message = "IPv4/32 형식으로 한 주소만 허용합니다."
+    condition = length(var.client_cidrs) > 0 && alltrue([
+      for cidr in var.client_cidrs :
+      can(cidrnetmask(cidr)) && endswith(cidr, "/32")
+    ])
+
+    error_message = "IPv4/32 형식의 주소만 허용합니다."
   }
 }
 variable "deploy" {

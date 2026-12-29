@@ -10,22 +10,6 @@ export AWS_PAGER=""
 # 현재 공인 IPv4 자동 조회
 cidr_args=()
 
-case "${1:-}" in
-  plan|tf2|apply|tf3|deploy)
-    CURRENT_IP=$(curl -4fsS --max-time 10 https://checkip.amazonaws.com)
-
-    # IPv4 주소 유효성 검사
-    if ! python3 -c 'import ipaddress, sys; ipaddress.IPv4Address(sys.argv[1])' "$CURRENT_IP"; then
-      echo "[ FAIL ] 공인 IP 조회 실패"
-      exit 1
-    fi
-
-    cidr_args=("-var=client_cidr=${CURRENT_IP}/32")
-
-    echo "[ OK ] 현재 공인 IP: ${CURRENT_IP}/32"
-    ;;
-esac
-
 tf() { terraform "$@"; }
 out() { tf output -raw "$1"; }
 latest() {
@@ -55,7 +39,7 @@ case "${1:-}" in
     tf fmt -recursive
     tf validate ;;
   plan|tf2)
-    tf plan -input=false -var-file="$vars" "${cidr_args[@]}" ;;
+    tf plan -input=false -var-file="$vars" ;;
   apply|tf3)
     change ;;
   deploy)

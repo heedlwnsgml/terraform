@@ -20,20 +20,90 @@ def check(label, passed):
 
 def performance(url):
     from concurrent.futures import ThreadPoolExecutor
-    def fetch(_):
-        t = time.monotonic()
-        with urlopen(url + "/healthz", timeout=4) as r:
-            if r.status != 200 or r.read() != b"ok":
-                raise RuntimeError("healthz")
-        elapsed = 1000 * (time.monotonic() - t)
-        time.sleep(0.3)
-        return elapsed
+
+    def fetch(index):
+        start = time.monotonic()
+
+        try:
+            with urlopen(url + "/healthz", timeout=10) as r:
+                status = r.status
+                body = r.read()
+
+                if status != 200 or body != b"ok":
+                    raise RuntimeError(
+                        f"HTTP {status}, body={body!r}"
+                    )
+
+            elapsed = (time.monotonic() - start) * 1000
+
+            print(
+                f"[ OK ] Request {index:02d} "
+                f"| HTTP 200 | {elapsed:.2f} ms"
+            )
+
+            return elapsed
+
+        except Exception as exc:
+            elapsed = (time.monotonic() - start) * 1000
+
+            print(
+                f"[ FAIL ] Request {index:02d} "
+                f"| {elapsed:.2f} ms "
+                f"| {type(exc).__name__}: {exc}"
+            )
+
+            return None
+
+        finally:
+            time.sleep(0.3)
+
+    all_passed = True
+
     for workers in (1, 4):
-        with ThreadPoolExecutor(workers) as pool:
-            times = list(pool.map(fetch, range(20)))
-        p95 = sorted(times)[18]
-        print(f"workers={workers} mean={sum(times)/20:.1f}ms p95={p95:.1f}ms")
-        check("HTTP 20/20, p95 <= 1000 ms", p95 <= 1000)
+        print("=" * 55)
+        print(f"Performance Test | Workers: {workers}")
+        print(f"URL: {url}/healthz")
+        print("=" * 55)
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(fetch, range(1, 21)))
+
+        times = [t for t in results if t is not None]
+
+        success = len(times)
+        failed = 20 - success
+
+        print("-" * 55)
+        print(f"Total Requests : 20")
+        print(f"Success        : {success}")
+        print(f"Failed         : {failed}")
+        print(f"Success Rate   : {success / 20 * 100:.1f}%")
+
+        if times:
+            times.sort()
+
+            average = sum(times) / success
+            p95 = times[(95 * success + 99) // 100 - 1]
+
+            print(f"Minimum        : {min(times):.2f} ms")
+            print(f"Maximum        : {max(times):.2f} ms")
+            print(f"Average        : {average:.2f} ms")
+            print(f"P95            : {p95:.2f} ms")
+
+            passed = success == 20 and p95 <= 1000
+        else:
+            passed = False
+
+        if passed:
+            print("[ OK ] Performance Test 성공")
+        else:
+            print("[ FAIL ] Performance Test 실패")
+            all_passed = False
+
+        print("=" * 55)
+
+    if not all_passed:
+        sys.exit(1)
 
 def security(a):
     from functools import partial
@@ -52,7 +122,38 @@ def security(a):
                 and sum(len(rule[k]) for k in keys) == 1
                 and bool(rule[source]) and rule[source][0][key] == value)
 
-    check("ALB /32", only(a["alb_sg"], 80, "IpRanges", "CidrIp", a["cidr"]))
+        # ALB 보안 그룹 복수 공인 IP 검사
+    alb_rules = next(
+        g for g in groups
+        if g["GroupId"] == a["alb_sg"]
+    )["IpPermissions"]
+
+    expected_cidrs = set(a["cidrs"])
+    actual_cidrs = set()
+
+    valid = bool(expected_cidrs)
+
+    for rule in alb_rules:
+        if (
+            rule["IpProtocol"] != "tcp"
+            or rule.get("FromPort") != 80
+            or rule.get("ToPort") != 80
+            or rule.get("Ipv6Ranges")
+            or rule.get("UserIdGroupPairs")
+            or rule.get("PrefixListIds")
+        ):
+            valid = False
+
+        for item in rule.get("IpRanges", []):
+            actual_cidrs.add(item["CidrIp"])
+
+    check(
+        "ALB multiple /32",
+        valid
+        and actual_cidrs == expected_cidrs
+        and all(c.endswith("/32") for c in actual_cidrs)
+    )
+
     check("ECS from ALB", only(a["web_sg"], 8080, "UserIdGroupPairs",
                                "GroupId", a["alb_sg"]))
     b = query("s3api", "get-public-access-block", "--bucket", a["bucket"])

@@ -1,2 +1,4 @@
 variable "name" { type = string }
-variable "client_cidr" { type = string }
+variable "client_cidrs" {
+  type = set(string)
+}
