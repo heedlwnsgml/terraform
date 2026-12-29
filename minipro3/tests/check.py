@@ -96,5 +96,5 @@ if __name__ == "__main__":
         else:
             sys.exit("python3 tests/check.py perf|security")
     except Exception as exc:
-        print("[ FAIL ]", type(exc).__name__, "verify status and permissions")
+        print("[ FAIL ]", type(exc).__name__, str(exc))
         sys.exit(1)
