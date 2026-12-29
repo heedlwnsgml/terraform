@@ -2,7 +2,7 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RELEASE = os.getenv("RELEASE", "local")
-MESSAGE = "Mini Project 3 - v1"
+MESSAGE = "Mini Project 3 - v2"
 
 
 class Handler(BaseHTTPRequestHandler):
